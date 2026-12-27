@@ -4,7 +4,7 @@ import { stanzaBreaks } from "./sectionFeatures.js";
 
 export type { ScoredSection, TimeWindow };
 
-export type BestPartInput = {
+export type HighlightInput = {
   /** Time-stamped lyrics in LRC format. Pass several versions of the same recording and they vote. */
   lrc: string | string[];
   /** The song's title. Where it is sung is one of the strongest clues. */
@@ -14,7 +14,7 @@ export type BestPartInput = {
   plainLyrics?: string | string[];
 };
 
-export type BestPart = TimeWindow & {
+export type Highlight = TimeWindow & {
   /** Higher is better, from below 0 to about 1. Useful for comparing sections; not a probability. */
   score: number;
   /** The next best sections that do not overlap the pick or each other, best first. */
@@ -39,7 +39,7 @@ function vote(versions: ScoredSection[][]): ScoredSection[] {
 const list = (value: string | string[] | undefined): string[] => value === undefined ? [] : Array.isArray(value) ? value : [value];
 
 /** Finds the best part of a song. Null means nothing repeats and the title is never sung, so any answer would be a guess. */
-export function findBestPart({ lrc, title, durationMs, plainLyrics }: BestPartInput): BestPart | null {
+export function findHighlight({ lrc, title, durationMs, plainLyrics }: HighlightInput): Highlight | null {
   if (!Number.isFinite(durationMs) || durationMs <= 0) throw new RangeError("durationMs must be a positive number");
   const plain = list(plainLyrics);
   const versions = [...new Set(list(lrc))].slice(0, MAX_VERSIONS).flatMap((text) => {

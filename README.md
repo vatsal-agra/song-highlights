@@ -1,10 +1,10 @@
-# best-part-finder
+# song-highlights
 
-Give it a song's time-stamped lyrics and it returns the best part: usually the first full chorus, cut cleanly at the start and end. It never needs the audio.
+Finds the highlight of a song: the part people skip to. Give it the song's time-stamped lyrics and it returns the best section, usually the first full chorus, cut cleanly at the start and end. It never needs the audio.
 
 ```text
-$ best-part examples/paper-lanterns.lrc --title "Paper Lanterns" --duration 2:05
-Best part: 0:29 to 0:48
+$ song-highlights examples/paper-lanterns.lrc --title "Paper Lanterns" --duration 2:05
+Highlight: 0:29 to 0:48
 Also good: 1:11 to 1:30, 1:37 to 1:57
 ```
 
@@ -16,7 +16,7 @@ Measured on 162 Western pop songs that were not used in training, against sectio
 
 | | Mostly chorus | Starts within 3s | Ends within 3s | Both within 3s |
 |---|---|---|---|---|
-| **best-part-finder** | **91%** | **74%** | **64%** | **55%** |
+| **song-highlights** | **91%** | **74%** | **64%** | **55%** |
 | Always play 30s from 35% in | 32% | 7% | 12% | 1% |
 
 "Within 3s" means within 3 seconds of where a labelled chorus starts or ends. It lands in a chorus about nine times in ten. Finding the exact edges is the harder half, especially the end.
@@ -35,13 +35,13 @@ The first run looks up lyrics on [LRCLIB](https://lrclib.net) and keeps them in 
 Needs Node 20.10 or later.
 
 ```bash
-npm install github:vatsal-agra/best-part-finder
+npm install github:vatsal-agra/song-highlights
 ```
 
 ```ts
-import { findBestPart } from "best-part-finder";
+import { findHighlight } from "song-highlights";
 
-const part = findBestPart({
+const part = findHighlight({
   lrc,                  // time-stamped lyrics, or several versions of them
   title: "Paper Lanterns",
   durationMs: 125_000,

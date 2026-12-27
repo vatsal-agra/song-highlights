@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findBestPart } from "../src/index.js";
+import { findHighlight } from "../src/index.js";
 import { parseSyncedLyrics } from "../src/lyricLines.js";
 import { stanzaBreaks } from "../src/sectionFeatures.js";
 import { soundsOf } from "../src/soundAlike.js";
@@ -13,29 +13,29 @@ const lrc = (rows: string[], shift = 0) => rows.map((row, index) => `[${time(10 
 const split = (rows: string[]) => rows.map((row, index) => index % 4 === 0 ? `\n${row}` : row).join("\n");
 const input = { lrc: lrc(song), title: "Golden Night", durationMs: 120_000 };
 
-describe("findBestPart", () => {
+describe("findHighlight", () => {
   it("picks the first full chorus, not a verse or the closing repeat", () => {
-    expect(findBestPart({ ...input, plainLyrics: split(song) })).toMatchObject({ startMs: 29_300, endMs: 50_000 });
+    expect(findHighlight({ ...input, plainLyrics: split(song) })).toMatchObject({ startMs: 29_300, endMs: 50_000 });
   });
   it("offers alternatives that do not overlap the pick or each other", () => {
-    const part = findBestPart({ ...input, plainLyrics: split(song) })!;
+    const part = findHighlight({ ...input, plainLyrics: split(song) })!;
     const windows = [part, ...part.alternatives.map(({ window }) => window)].sort((a, b) => a.startMs - b.startMs);
     expect(windows.length).toBeGreaterThan(1);
     for (let index = 1; index < windows.length; index += 1) expect(windows[index].startMs).toBeGreaterThanOrEqual(windows[index - 1].endMs);
     for (const { score } of part.alternatives) expect(score).toBeLessThanOrEqual(part.score);
   });
   it("lets several versions outvote a badly timed one", () => {
-    const part = findBestPart({ ...input, lrc: [lrc(song, 20), lrc(song), lrc(song, 1)] });
+    const part = findHighlight({ ...input, lrc: [lrc(song, 20), lrc(song), lrc(song, 1)] });
     // Either real chorus will do; the copy timed 20 seconds late must not win.
     expect([29_300, 69_300]).toContain(part?.startMs);
   });
   it("returns null rather than guessing", () => {
-    expect(findBestPart({ ...input, lrc: lrc([...verse(1), ...verse(2), ...verse(3)]), title: "Other" })).toBeNull();
-    expect(findBestPart({ ...input, lrc: "" })).toBeNull();
-    expect(findBestPart({ ...input, lrc: "words with no times" })).toBeNull();
+    expect(findHighlight({ ...input, lrc: lrc([...verse(1), ...verse(2), ...verse(3)]), title: "Other" })).toBeNull();
+    expect(findHighlight({ ...input, lrc: "" })).toBeNull();
+    expect(findHighlight({ ...input, lrc: "words with no times" })).toBeNull();
   });
   it("rejects a missing duration", () => {
-    expect(() => findBestPart({ ...input, durationMs: NaN })).toThrow(RangeError);
+    expect(() => findHighlight({ ...input, durationMs: NaN })).toThrow(RangeError);
   });
 });
 
@@ -64,7 +64,7 @@ describe("matching across scripts", () => {
   });
   it("finds the hook when the title is in Latin letters and the lyrics are not", () => {
     const rows = [...hindiVerse(1), ...hook, ...hindiVerse(2), ...hook, ...hindiVerse(3)];
-    const part = findBestPart({ lrc: lrc(rows), title: "Ghungroo", durationMs: 115_000, plainLyrics: split(rows) });
+    const part = findHighlight({ lrc: lrc(rows), title: "Ghungroo", durationMs: 115_000, plainLyrics: split(rows) });
     expect([29_300, 69_300]).toContain(part?.startMs);
   });
 });

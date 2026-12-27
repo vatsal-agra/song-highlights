@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { findBestPart } from "./index.js";
+import { findHighlight } from "./index.js";
 
-const USAGE = `Usage: best-part <song.lrc> [more versions.lrc] --title "Song title" --duration 3:24 [--plain lyrics.txt] [--json]`;
+const USAGE = `Usage: song-highlights <song.lrc> [more versions.lrc] --title "Song title" --duration 3:24 [--plain lyrics.txt] [--json]`;
 const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
 function toMs(text: string): number {
@@ -19,11 +19,11 @@ try {
   });
   if (!positionals.length || !values.title || !values.duration) throw new Error(USAGE);
   const read = (path: string) => readFileSync(path, "utf8");
-  const part = findBestPart({ lrc: positionals.map(read), title: values.title, durationMs: toMs(values.duration), plainLyrics: values.plain?.map(read) });
+  const part = findHighlight({ lrc: positionals.map(read), title: values.title, durationMs: toMs(values.duration), plainLyrics: values.plain?.map(read) });
   if (values.json) console.log(JSON.stringify(part, null, 2));
   else if (!part) console.log("No clear best part: nothing repeats and the title is not sung.");
   else {
-    console.log(`Best part: ${clock(part.startMs)} to ${clock(part.endMs)}`);
+    console.log(`Highlight: ${clock(part.startMs)} to ${clock(part.endMs)}`);
     if (part.alternatives.length) console.log(`Also good: ${part.alternatives.map(({ window }) => `${clock(window.startMs)} to ${clock(window.endMs)}`).join(", ")}`);
   }
 } catch (error) {

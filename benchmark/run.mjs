@@ -2,7 +2,7 @@
 // Usage: git clone https://github.com/urinieto/harmonixset ../harmonixset && npm run benchmark -- ../harmonixset
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { findBestPart } from "../dist/index.js";
+import { findHighlight } from "../dist/index.js";
 
 const root = process.argv[2];
 if (!root) { console.error("Pass the path to a copy of https://github.com/urinieto/harmonixset"); process.exit(1); }
@@ -21,7 +21,7 @@ async function lyricsFor(song) {
   const file = new URL(`${song.File}.json`, cache);
   if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
   const query = new URLSearchParams({ track_name: song.Title, artist_name: song.Artist });
-  const response = await fetch(`https://lrclib.net/api/search?${query}`, { headers: { "User-Agent": "best-part-finder benchmark" }, signal: AbortSignal.timeout(30_000) });
+  const response = await fetch(`https://lrclib.net/api/search?${query}`, { headers: { "User-Agent": "song-highlights benchmark" }, signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`Lyrics lookup failed (${response.status}) for ${song.Title}`);
   const found = await response.json();
   writeFileSync(file, JSON.stringify(found));
@@ -43,7 +43,7 @@ function score(part, choruses) {
   return [inside / (part.endMs - part.startMs) >= 0.5, start, end, start && end].map(Number);
 }
 
-const results = { "best-part-finder": [], "fixed guess (30s from 35%)": [] };
+const results = { "song-highlights": [], "fixed guess (30s from 35%)": [] };
 let skipped = 0;
 for (const id of ids) {
   const song = songs.get(id);
@@ -55,12 +55,12 @@ for (const id of ids) {
   const choruses = labelsFor(id);
   if (!timed || !choruses.length) { skipped += 1; continue; }
   const durationMs = seconds * 1000;
-  const part = findBestPart({ lrc: timed.syncedLyrics, title: song.Title, durationMs, plainLyrics: records.map((record) => record.plainLyrics ?? "") });
-  results["best-part-finder"].push(score(part, choruses));
+  const part = findHighlight({ lrc: timed.syncedLyrics, title: song.Title, durationMs, plainLyrics: records.map((record) => record.plainLyrics ?? "") });
+  results["song-highlights"].push(score(part, choruses));
   results["fixed guess (30s from 35%)"].push(score({ startMs: durationMs * 0.35, endMs: durationMs * 0.35 + 30_000 }, choruses));
 }
 
 const names = ["mostly chorus", "start within 3s", "end within 3s", "both within 3s"];
-console.log(`${results["best-part-finder"].length} songs${skipped ? `, ${skipped} skipped (no matching lyrics)` : ""}`);
+console.log(`${results["song-highlights"].length} songs${skipped ? `, ${skipped} skipped (no matching lyrics)` : ""}`);
 console.table(Object.fromEntries(Object.entries(results).map(([name, rows]) =>
   [name, Object.fromEntries(names.map((label, index) => [label, `${(100 * rows.reduce((sum, row) => sum + row[index], 0) / rows.length).toFixed(1)}%`]))])));
